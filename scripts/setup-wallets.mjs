@@ -120,12 +120,12 @@ async function printPublicStatus(envMap) {
     inspectWallet(
       'DEPLOYER',
       deployerAddr,
-      'Provisionally recommend 0.03 Sepolia ETH total (includes 0.002 ETH for payer) + 10 Test USDC for planned escrow scenarios; see BLOCKER-005',
+      'Funding model: 0.03 Sepolia ETH to deployer, including 0.002 ETH transferred to payer, plus 10 Test USDC; 1 gwei gas-cap estimate remains conservative while BLOCKER-005 is open',
     ),
     inspectWallet(
       'TELEGRAPH_PAYER',
       payerAddr,
-      'Provisionally recommend 0.002 Sepolia ETH (may be sent from deployer) + 2.00 Test USDC deposited into Telegraph; see BLOCKER-005',
+      'Minimum modeled gas balance 0.000440606 ETH; recommend 0.002 ETH (may be sent from deployer) + 2.00 Test USDC deposited into Telegraph; BLOCKER-005 remains open',
     ),
     inspectWallet(
       'ATTESTOR',
