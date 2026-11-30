@@ -13,6 +13,7 @@
     - `scheme: "exact"`, `network: "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"`, `amount: "50000"`
     - `scheme: "escrow"`, `network: "eip155:11155111"`, `amount: "50000"`, `payTo: "0x72a70e949362670bf8bcead24efc5b8f950aa08b"`
   - Paid spend executed: `false` (`0 uUSDC` spent)
+- **Current Unpaid Quote (`npm run telegraph:dry-run`, `2026-11-30`):** `ONCHAIN_TX_LOOKUP_GENERAL` returned HTTP `402`; the selected Sepolia escrow option quoted `50000 uUSDC` (`0.05` test USDC maximum authorization). `paidExecuted: false`; this is a quote, not an observed paid price or receipt.
 - **Ethereum Sepolia On-Chain Probes (`https://ethereum-sepolia-rpc.publicnode.com`):**
   - Chain ID `11155111` (live block `12222381` inspected `2026-11-27`)
   - Test USDC (`0xcc194e1a843B658526D0D5C431f670028582Ae17`): `name = "USD Coin"`, `symbol = "USDC"`, `decimals = 6`, `4,210` runtime bytes
@@ -27,9 +28,10 @@
 
 ## 3. Live Paid Intelligence Purchases (`NOT VERIFIED` — `BLOCKER-003`)
 
+- Three disposable wallet addresses were generated locally on `2026-11-30`; their public addresses are reported to the owner, not stored here. The ignored `.env` has restricted Windows ACLs. All wallet balances and the Telegraph ledger were `0` at check time.
 - Telegraph `receipt_hash`: `NOT VERIFIED`
 - Telegraph `signal_hash`: `NOT VERIFIED`
-- Live observed cost & latency: `NOT VERIFIED` (awaiting local `.env` with funded disposable Sepolia wallets)
+- Live observed cost & latency: `NOT VERIFIED` (wallets are provisioned but unfunded; awaiting owner funding and later broadcast/spend approval)
 
 ## 4. Live Sepolia Contract Deployments & Transactions (`NOT VERIFIED` — `BLOCKER-003`)
 

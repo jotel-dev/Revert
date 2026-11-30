@@ -35,18 +35,18 @@ node scripts/setup-wallets.mjs --print-public
 
 ---
 
-## 3. Funding & Measured Gas Liability
+## 3. Funding & Gas Assessment (2026-11-30; Provisional)
 
-- **Measured Forge Contract Gas (`forge test --gas-report`):**
-  - `RevertEscrow` deployment: `2,401,406` gas (`12,003` bytes)
-  - `createProtectedEscrow`: `<= 192,190` gas | `cancelProtected`: `<= 58,464` gas | `claimProtected`: `<= 77,735` gas
-  - `createConditionalEscrow`: `<= 233,535` gas | `settleConditional`: `<= 138,336` gas | `refundExpired`: `<= 58,334` gas
-  - `ERC20.mint`: `68,380` gas | `ERC20.approve`: `46,679` gas
-  - Complete deployment + Mode A cancel/claim + Mode B settle/invalid/timeout workflow total: `~3.85M` gas (`< 4.5M` upper bound).
-- **Minimum Funding:**
-  - `DEPLOYER`: **`0.05 Sepolia ETH`** + **`10.00 Test USDC`** (covers deployment + Mode A/B test escrows)
-  - `TELEGRAPH_PAYER`: **`0.01 Sepolia ETH`** + **`2.00 Test USDC`** deposited into Telegraph Diamond (`2000000 uUSDC`)
-  - `ATTESTOR`: **`0 ETH`** (off-chain EIP-712 signer only)
+- **Current Sepolia RPC fee snapshot:** `eth_gasPrice = 10 wei` and block base fee `8 wei` at the time checked. This unusually low, time-sensitive quote must not be treated as a durable fee cap.
+- **Sepolia-fork simulations (local only; no public transactions):**
+  - `RevertEscrow` deployment: RPC estimate `16,335,214` gas; local Sepolia-fork receipt `16,205,432` gas. The deployment succeeded with a `16,777,216` gas limit.
+  - Payer preparation (`mint` 2 USDC, `approve`, `depositUSDC`): `440,606` gas measured across sequential local-fork calls.
+  - A `3,000,000`-gas deployment simulation exhausted its limit.
+- **Unresolved discrepancy (`BLOCKER-005`):** `forge test --gas-report` reports `2,347,358` deployment gas with this repository's Cancun profile, far below the Sepolia-fork result. The cause is unknown. The previously documented full-workflow estimate (`<4.5M` gas) is not revalidated against Sepolia's current execution rules.
+- **Provisional funding floor only, using a conservative `1 gwei` fee budget:** `DEPLOYER` about `0.021 ETH` for the observed deployment plus the prior `<4.5M` workflow allowance; `TELEGRAPH_PAYER` about `0.0005 ETH` for the measured `0.441M` gas USDC setup. If the deployer also funds the payer, allow about `0.0216 ETH` initially for both wallets plus a standard `21,000`-gas ETH transfer. These are not verified absolute minimums while `BLOCKER-005` remains open.
+- **Recommended testnet reserve:** `DEPLOYER` `0.03 Sepolia ETH`; `TELEGRAPH_PAYER` `0.002 Sepolia ETH`; `ATTESTOR` `0 ETH` (off-chain EIP-712 signer only). The payer's ETH may be sent from the deployer. If doing so, fund the deployer with `0.03 ETH`, then transfer `0.002 ETH` to the payer; the transfer itself also consumes deployer gas.
+- **Provisional test-USDC quantities:** `DEPLOYER` `10.00 Test USDC` for the planned escrow scenarios; `TELEGRAPH_PAYER` `2.00 Test USDC` deposited in the Telegraph Diamond (`2,000,000 uUSDC`). The unpaid current query quote is `0.05 USDC` maximum authorization; paid cost is not verified.
+- **Estimated aggregate gas exposure:** approximately `21.2M` gas if the prior `<4.5M` workflow allowance holds; about `0.000000000212 ETH` at the observed `10 wei`, or `0.0212 ETH` at `1 gwei`. This is a planning estimate, not a verified maximum, until the gas-profile mismatch is resolved.
 
 ---
 

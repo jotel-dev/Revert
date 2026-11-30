@@ -41,6 +41,26 @@ function assertEnvGitIgnored() {
   }
 }
 
+function secureEnvFile() {
+  if (process.platform === 'win32') {
+    const currentUser = execFileSync('whoami', { encoding: 'utf8' }).trim();
+    execFileSync('icacls', [ENV_PATH, '/inheritance:r'], { stdio: 'ignore' });
+    execFileSync(
+      'icacls',
+      [
+        ENV_PATH,
+        '/grant:r',
+        `${currentUser}:(F)`,
+        'NT AUTHORITY\\SYSTEM:(F)',
+        'BUILTIN\\Administrators:(F)',
+      ],
+      { stdio: 'ignore' },
+    );
+  } else {
+    fs.chmodSync(ENV_PATH, 0o600);
+  }
+}
+
 function parseEnvFile(filePath) {
   const map = new Map();
   if (!fs.existsSync(filePath)) return map;
@@ -100,12 +120,12 @@ async function printPublicStatus(envMap) {
     inspectWallet(
       'DEPLOYER',
       deployerAddr,
-      'Needs ~0.05 Sepolia ETH (RevertEscrow deployment + test Mode A/B escrows) + ~5-100 Test USDC',
+      'Provisionally recommend 0.03 Sepolia ETH total (includes 0.002 ETH for payer) + 10 Test USDC for planned escrow scenarios; see BLOCKER-005',
     ),
     inspectWallet(
       'TELEGRAPH_PAYER',
       payerAddr,
-      'Needs ~0.01 Sepolia ETH (for USDC mint/approve/depositUSDC gas) + >= 2.00 Test USDC deposited into Diamond',
+      'Provisionally recommend 0.002 Sepolia ETH (may be sent from deployer) + 2.00 Test USDC deposited into Telegraph; see BLOCKER-005',
     ),
     inspectWallet(
       'ATTESTOR',
@@ -161,18 +181,11 @@ async function main() {
 
   if (args.has('--generate')) {
     const force = args.has('--force-overwrite');
-    if (fs.existsSync(ENV_PATH) && !force) {
-      const existing = parseEnvFile(ENV_PATH);
-      const alreadySet = [
-        'DEPLOYER_PRIVATE_KEY',
-        'TELEGRAPH_PAYER_PRIVATE_KEY',
-        'ATTESTOR_PRIVATE_KEY',
-      ].filter((k) => Boolean(existing.get(k)));
-      if (alreadySet.length > 0) {
-        throw new Error(
-          `Refusing to overwrite existing .env keys (${alreadySet.join(', ')}). Re-run with --force-overwrite only if intended.`,
-        );
-      }
+    const envFileExists = fs.existsSync(ENV_PATH);
+    if (envFileExists && !force) {
+      throw new Error(
+        'Refusing to overwrite existing .env. Use --force-overwrite only if you intend to replace its credentials.',
+      );
     }
 
     const template = fs.existsSync(ENV_EXAMPLE_PATH)
@@ -193,11 +206,22 @@ async function main() {
       nextContent += `\n# Public frontend config derived from generated attestor\nVITE_ATTESTOR_ADDRESS=${attestorAddress}\nVITE_SEPOLIA_RPC_URL=${SEPOLIA_RPC_DEFAULT}\n`;
     }
 
-    fs.writeFileSync(ENV_PATH, nextContent, { encoding: 'utf8', mode: 0o600 });
+    const createdNewFile = !envFileExists;
+    if (createdNewFile) {
+      fs.closeSync(fs.openSync(ENV_PATH, 'wx', 0o600));
+    }
     try {
-      fs.chmodSync(ENV_PATH, 0o600);
-    } catch {
-      // Windows ACL fallback
+      secureEnvFile();
+    } catch (err) {
+      if (createdNewFile) fs.unlinkSync(ENV_PATH);
+      throw err;
+    }
+    const envFd = fs.openSync(ENV_PATH, 'r+');
+    try {
+      fs.ftruncateSync(envFd, 0);
+      fs.writeFileSync(envFd, nextContent, { encoding: 'utf8' });
+    } finally {
+      fs.closeSync(envFd);
     }
     console.log(
       'Generated 3 disposable Sepolia-only wallets into git-ignored .env (private keys suppressed).',
